@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Shoppe Clima">
+  <meta name="description" content="Recomendações de roupa baseadas no clima">
+  <link rel="manifest" href="./manifest.json">
+  <title>Shoppe · Vista o Clima</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f14; --card: #1a1a24; --border: rgba(255,255,255,0.08);
+      --gold: #e8c97e; --blue: #7eb8e8; --red: #e87e7e;
+      --text: #f0ede8; --muted: #6a6a7a; --radius: 18px;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    body { display: flex; flex-direction: column; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 12px; }
+    .logo { font-family: 'Playfair Display', serif; font-size: 22px; color: var(--gold); letter-spacing: 0.02em; }
+    .logo span { color: var(--text); font-weight: 400; font-style: italic; }
+    #install-btn { display: none; background: var(--gold); color: var(--bg); border: none; border-radius: 20px; padding: 7px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; }
+    main { flex: 1; overflow-y: auto; padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+    .search-row { display: flex; gap: 10px; }
+    .search-row input { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; padding: 12px 16px; outline: none; transition: border-color 0.2s; }
+    .search-row input:focus { border-color: var(--gold); }
+    .search-row input::placeholder { color: var(--muted); }
+    .search-row button { background: var(--card); border: 1px solid var(--border); border-radius: 12px; color: var(--text); cursor: pointer; font-size: 18px; padding: 12px 14px; transition: background 0.2s, border-color 0.2s; }
+    .search-row button:hover { background: var(--gold); border-color: var(--gold); color: var(--bg); }
+    .weather-card, .outfit-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: none; animation: fadeUp 0.4s ease; }
+    .weather-card.visible, .outfit-card.visible { display: block; }
+    .outfit-card { animation-delay: 0.1s; animation-fill-mode: backwards; }
+    .weather-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+    .city-name { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; }
+    .country { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .temp-block { text-align: right; }
+    .temp { font-family: 'Playfair Display', serif; font-size: 42px; font-weight: 700; line-height: 1; }
+    .temp.hot  { color: var(--red); }
+    .temp.mild { color: var(--gold); }
+    .temp.cool { color: var(--blue); }
+    .temp.cold { color: var(--blue); opacity: 0.7; }
+    .weather-desc { font-size: 13px; color: var(--muted); margin-top: 2px; text-transform: capitalize; }
+    .weather-meta { display: flex; gap: 16px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 14px; }
+    .meta-item { font-size: 13px; color: var(--muted); }
+    .meta-item span { color: var(--text); font-weight: 500; }
+    .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 12px; }
+    .outfit-emoji { font-size: 36px; margin-bottom: 8px; }
+    .outfit-title { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 700; margin-bottom: 6px; }
+    .outfit-tip { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+    .pieces { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .piece-tag { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 20px; font-size: 13px; padding: 5px 12px; color: var(--text); }
+    .cta-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; background: var(--gold); color: var(--bg); border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500; padding: 14px; cursor: pointer; text-decoration: none; transition: opacity 0.2s, transform 0.15s; }
+    .cta-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+    .state-box { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px 20px; text-align: center; display: none; }
+    .state-box.visible { display: block; }
+    .state-icon { font-size: 32px; margin-bottom: 10px; }
+    .state-msg { color: var(--muted); font-size: 14px; }
+    .spinner { width: 28px; height: 28px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 12px; }
+    #offline-bar { display: none; background: var(--red); color: var(--bg); text-align: center; font-size: 13px; font-weight: 500; padding: 8px; }
+    #offline-bar.visible { display: block; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+<div id="offline-bar">📡 Sem conexão — exibindo último resultado salvo</div>
+<header>
+  <div class="logo">Shoppe <span>clima</span></div>
+  <button id="install-btn">⬇ Instalar</button>
+</header>
+<main>
+  <div class="search-row">
+    <input id="city-input" type="text" placeholder="Digite uma cidade…" autocomplete="off">
+    <button id="search-btn" title="Buscar">🔍</button>
+    <button id="geo-btn" title="Usar minha localização">📍</button>
+  </div>
+  <div class="state-box" id="loading-box">
+    <div class="spinner"></div>
+    <div class="state-msg">Buscando clima…</div>
+  </div>
+  <div class="state-box" id="error-box">
+    <div class="state-icon">⚠️</div>
+    <div class="state-msg" id="error-msg">Cidade não encontrada.</div>
+  </div>
+  <div class="state-box visible" id="empty-box">
+    <div class="state-icon">🌦</div>
+    <div class="state-msg">Busque uma cidade ou use sua localização para ver recomendações de roupa.</div>
+  </div>
+  <div class="weather-card" id="weather-card">
+    <div class="weather-top">
+      <div>
+        <div class="city-name" id="city-name">—</div>
+        <div class="country" id="country">—</div>
+      </div>
+      <div class="temp-block">
+        <div class="temp" id="temp">—°</div>
+        <div class="weather-desc" id="weather-desc">—</div>
+      </div>
+    </div>
+    <div class="weather-meta">
+      <div class="meta-item">Sensação <span id="feels">—°</span></div>
+      <div class="meta-item">Umidade <span id="humidity">—%</span></div>
+      <div class="meta-item">Vento <span id="wind">— km/h</span></div>
+    </div>
+  </div>
+  <div class="outfit-card" id="outfit-card">
+    <div class="section-label">Recomendação de Vestuário</div>
+    <div class="outfit-emoji" id="outfit-emoji">👗</div>
+    <div class="outfit-title" id="outfit-title">—</div>
+    <div class="outfit-tip" id="outfit-tip">—</div>
+    <div class="pieces" id="pieces"></div>
+    <a id="shop-btn" class="cta-btn" href="#" target="_blank">🛍 Ver na Shoppe</a>
+  </div>
+</main>
+<script>
+  const WTTR = city => `https://wttr.in/${encodeURIComponent(city)}?format=j1`;
+  const SHOPPE_BASE = 'https://shopee.com.br/search?keyword=';
+  const profiles = [
+    { range:[35,99], label:'hot', emoji:'☀️', title:'Leveza total', tip:'Calor intenso! Aposte em tecidos que respiram como linho e viscose. Cores claras refletem o sol.', pieces:['Camiseta regata','Short leve','Sandália','Óculos de sol','Boné'], query:'regata+linho+verão' },
+    { range:[28,35], label:'hot', emoji:'🌤', title:'Dia quente', tip:'Temperatura alta, mas suportável. Peças frescas e confortáveis. Evite tecidos sintéticos pesados.', pieces:['Camiseta básica','Bermuda','Tênis leve','Óculos de sol'], query:'camiseta+bermuda+verão' },
+    { range:[22,28], label:'mild', emoji:'🌈', title:'Clima agradável', tip:'Temperatura ideal! Qualquer look funciona. Tenha uma camisa extra para o ar-condicionado.', pieces:['Camiseta','Calça chino','Tênis casual','Camisa leve'], query:'look+casual+primavera' },
+    { range:[16,22], label:'mild', emoji:'🍂', title:'Friozinho gostoso', tip:'Manhã e noite mais frescas. Uma jaqueta ou moletom leve completa qualquer look.', pieces:['Moletom','Calça jeans','Tênis','Jaqueta leve'], query:'moletom+jaqueta+outono' },
+    { range:[10,16], label:'cool', emoji:'🧥', title:'Tempo frio', tip:'Vista camadas! Combine peças para regular a temperatura ao longo do dia.', pieces:['Casaco','Blusa de lã','Calça grossa','Bota','Cachecol'], query:'casaco+blusa+lã+inverno' },
+    { range:[-50,10], label:'cold', emoji:'❄️', title:'Muito frio', tip:'Proteção total! Cubra extremidades e aposte em tecidos térmicos para manter o calor corporal.', pieces:['Parka','Blusa térmica','Calça impermeável','Bota impermeável','Luvas','Gorro'], query:'parka+roupa+frio+extremo' },
+  ];
+  const getProfile = t => profiles.find(p => t >= p.range[0] && t < p.range[1]) || profiles[profiles.length-1];
+  const $ = id => document.getElementById(id);
+  const show = el => el.classList.add('visible');
+  const hide = el => el.classList.remove('visible');
+  function resetState() { [$('loading-box'),$('error-box'),$('empty-box'),$('weather-card'),$('outfit-card')].forEach(hide); }
+
+  async function fetchWeather(city) {
+    resetState(); show($('loading-box'));
+    try {
+      const res = await fetch(WTTR(city));
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const c = data.current_condition[0], area = data.nearest_area[0];
+      const d = { temp:parseInt(c.temp_C), feels:parseInt(c.FeelsLikeC), humidity:c.humidity, windKph:Math.round(parseInt(c.windspeedKmph)), desc:c.weatherDesc[0].value, cityName:area.areaName[0].value, country:area.country[0].value };
+      hide($('loading-box')); renderWeather(d); renderOutfit(d.temp);
+      localStorage.setItem('shoppe_last', JSON.stringify(d));
+      localStorage.setItem('shoppe_last_city', city);
+    } catch { hide($('loading-box')); $('error-msg').textContent='Cidade não encontrada. Verifique o nome e tente novamente.'; show($('error-box')); }
+  }
+
+  async function fetchByCoords(lat, lon) {
+    resetState(); show($('loading-box'));
+    try {
+      const res = await fetch(`https://wttr.in/${lat},${lon}?format=j1`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const c = data.current_condition[0], area = data.nearest_area[0];
+      const d = { temp:parseInt(c.temp_C), feels:parseInt(c.FeelsLikeC), humidity:c.humidity, windKph:Math.round(parseInt(c.windspeedKmph)), desc:c.weatherDesc[0].value, cityName:area.areaName[0].value, country:area.country[0].value };
+      hide($('loading-box')); renderWeather(d); renderOutfit(d.temp);
+      localStorage.setItem('shoppe_last', JSON.stringify(d));
+    } catch { hide($('loading-box')); $('error-msg').textContent='Não foi possível obter o clima para sua localização.'; show($('error-box')); }
+  }
+
+  function renderWeather({ temp, feels, humidity, windKph, desc, cityName, country }) {
+    $('city-name').textContent = cityName; $('country').textContent = country;
+    $('temp').textContent = temp+'°C'; $('feels').textContent = feels+'°C';
+    $('humidity').textContent = humidity+'%'; $('wind').textContent = windKph+' km/h';
+    $('weather-desc').textContent = desc;
+    const t = $('temp'); t.className='temp';
+    t.classList.add(temp>=30?'hot':temp>=20?'mild':temp>=10?'cool':'cold');
+    show($('weather-card'));
+  }
+
+  function renderOutfit(temp) {
+    const p = getProfile(temp);
+    $('outfit-emoji').textContent = p.emoji; $('outfit-title').textContent = p.title; $('outfit-tip').textContent = p.tip;
+    $('pieces').innerHTML = p.pieces.map(pc=>`<span class="piece-tag">${pc}</span>`).join('');
+    $('shop-btn').href = SHOPPE_BASE + p.query;
+    show($('outfit-card'));
+  }
+
+  $('search-btn').addEventListener('click', () => { const c=$('city-input').value.trim(); if(c) fetchWeather(c); });
+  $('city-input').addEventListener('keydown', e => { if(e.key==='Enter'){ const c=$('city-input').value.trim(); if(c) fetchWeather(c); }});
+  $('geo-btn').addEventListener('click', () => {
+    if(!navigator.geolocation){ alert('Geolocalização não suportada.'); return; }
+    navigator.geolocation.getCurrentPosition(p => fetchByCoords(p.coords.latitude, p.coords.longitude), () => { $('error-msg').textContent='Permissão de localização negada.'; resetState(); show($('error-box')); });
+  });
+
+  function updateOnlineStatus() {
+    const bar = $('offline-bar');
+    if(!navigator.onLine) {
+      bar.classList.add('visible');
+      const last = localStorage.getItem('shoppe_last');
+      if(last){ const d=JSON.parse(last); resetState(); renderWeather(d); renderOutfit(d.temp); }
+    } else { bar.classList.remove('visible'); }
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
+
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt=e; $('install-btn').style.display='block'; });
+  $('install-btn').addEventListener('click', async () => { if(!deferredPrompt) return; deferredPrompt.prompt(); const {outcome}=await deferredPrompt.userChoice; if(outcome==='accepted') $('install-btn').style.display='none'; deferredPrompt=null; });
+
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+  const lastCity = localStorage.getItem('shoppe_last_city');
+  if(lastCity){ $('city-input').value=lastCity; fetchWeather(lastCity); }
+</script>
+</body>
+</html>
